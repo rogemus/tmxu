@@ -27,6 +27,20 @@ var (
 // equal to the length of `fields` in buildListSessionsFormat.
 const sessionPartsCount = 1
 
+// noServerMarkers are the stderr fragments tmux 3.8 prints when no server is
+// reachable: the first when the socket exists but the server is dead, the
+// second when the socket or its directory is missing (fresh setup).
+var noServerMarkers = [][]byte{
+	[]byte("no server running"),
+	[]byte("error connecting to"),
+}
+
+func hasAnyMarker(stderr []byte, markers [][]byte) bool {
+	return slices.ContainsFunc(markers, func(m []byte) bool {
+		return bytes.Contains(stderr, m)
+	})
+}
+
 type SessionData struct {
 	Name    string       `json:"session_name"`
 	Windows []WindowData `json:"session_windows,omitempty"`
@@ -83,7 +97,7 @@ func ListSessions() ([]SessionData, error) {
 	o, err := exec.Command("tmux", "list-sessions", "-F", buildListSessionsFormat()).Output()
 	if err != nil {
 		var ee *exec.ExitError
-		if errors.As(err, &ee) && ee.ExitCode() == 1 && bytes.Contains(ee.Stderr, []byte("no server")) {
+		if errors.As(err, &ee) && ee.ExitCode() == 1 && hasAnyMarker(ee.Stderr, noServerMarkers) {
 			return []SessionData{}, nil
 		}
 
