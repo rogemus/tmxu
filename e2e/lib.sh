@@ -46,6 +46,17 @@ check() {
   fi
 }
 
+# xfail NAME EXPECTED ACTUAL: a known bug. Passes (prints "xfail") while the
+# actual value still differs; fails once the bug is fixed, as a reminder to
+# turn it into a plain check.
+xfail() {
+  if [[ "$2" == "$3" ]]; then
+    fail "$1 (bug fixed: change xfail to check)"
+  else
+    printf 'xfail %s\n      want: %s\n      got:  %s\n' "$1" "$2" "$3"
+  fi
+}
+
 # Call last; exits 1 when any check failed.
 finish() {
   if ((failures > 0)); then

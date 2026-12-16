@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs every e2e/NN_*.sh check, each in its own isolated tmux server.
 #
-# Usage: just e2e            (all checks)
-#        just e2e 03         (checks whose file name starts with 03)
+# Usage: just test-e2e            (all checks)
+#        just test-e2e 03        (checks whose file name starts with 03)
 #        bash e2e/03_templ_no_path.sh   (one file directly)
 
 set -euo pipefail
