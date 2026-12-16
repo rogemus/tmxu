@@ -75,6 +75,11 @@ func (c *RestoreSessions) Run(args []string) error {
 		return err
 	}
 
+	err = snapshot.ValidateNames()
+	if err != nil {
+		return err
+	}
+
 	ls, err := tmux.ListSessions()
 	if err != nil {
 		return err

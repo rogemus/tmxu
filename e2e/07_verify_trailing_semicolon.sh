@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Verify: tmux reads a trailing ; on an argv word as a command separator, so a
 # window name ending in ; loses it unless it is sent as \;.
-# The first two checks pin the tmux behaviour; the xfail ones are the tmxu
-# bug that follows from it (utils.Escape only doubles #).
+# The first two checks pin the tmux behaviour; the last is the tmxu
+# regression guard (utils.Escape turns a trailing ; into ;).
 source "$(dirname "$0")/lib.sh"
 
 tmux new-session -d -s raw -n 'w;'
@@ -14,7 +14,7 @@ check "tmux: 'r\\;' keeps the ;" 'r;' "$(tmux list-windows -t 'raw:' -F '#{windo
 tmux new-session -d -s src -n 'r\;'
 "$bin" save-template -name=semi src >/dev/null
 "$bin" new-session -templ=semi dst >/dev/null
-xfail "tmxu: window name 'r;' survives a round trip" 'r;' "$(tmux list-windows -t 'dst:' -F '#{window_name}')"
+check "tmxu: window name 'r;' survives a round trip" 'r;' "$(tmux list-windows -t 'dst:' -F '#{window_name}')"
 # A pane title is <window>_<index>, so it never ends in ; itself: only the
 # window name is affected.
 finish

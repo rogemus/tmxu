@@ -29,15 +29,17 @@ tmux new-session -d -s aa
 order=$(tmux list-panes -a -F '#{session_name}' | uniq | grep -E '^(aa|zz)$' | tr '\n' ' ')
 check "list-panes -a orders sessions by name" "aa zz " "$order"
 
-# . and : are accepted in a session name, but =name no longer targets it.
+# . and : are accepted in a session name. Which target forms find it is pinned
+# here (tmux facts); what tmxu does with such names is in 10_session_names.sh.
 tmux new-session -d -s 'a.b'
 tmux new-session -d -s 'a:b'
 check "tmux keeps . in a session name" "a.b" "$(tmux list-sessions -F '#{session_name}' | grep '^a\.b$')"
 check "tmux keeps : in a session name" "a:b" "$(tmux list-sessions -F '#{session_name}' | grep '^a:b$')"
-rc=0
-tmux has-session -t '=a.b' 2>/dev/null || rc=$?
-xfail "has-session finds a session named a.b" "0" "$rc"
-rc=0
-tmux has-session -t '=a:b' 2>/dev/null || rc=$?
-xfail "has-session finds a session named a:b" "0" "$rc"
+
+has() { tmux has-session -t "$1" 2>/dev/null && echo found || echo missing; }
+check "target =a.b is not found" "missing" "$(has '=a.b')"
+check "target =a.b: (trailing colon) is found" "found" "$(has '=a.b:')"
+check "target =a:b is not found" "missing" "$(has '=a:b')"
+check "target =a:b: is not found" "missing" "$(has '=a:b:')"
+check "target by session id finds a:b" "found" "$(has "$(tmux list-sessions -F '#{session_id} #{session_name}' | awk '$2 == "a:b" { print $1 }')")"
 finish

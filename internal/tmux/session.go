@@ -21,6 +21,7 @@ var (
 	ErrNoSession             = errors.New("session not found")
 	ErrCannotValidateSession = errors.New("cannot validate session")
 	ErrInvalidTemplate       = errors.New("invalid template")
+	ErrInvalidSessionName    = errors.New("invalid session name")
 )
 
 // sessionPartsCount is the number of fields in one `list-sessions` row. Keep it
@@ -85,6 +86,10 @@ func NewSession(sessionName, dirPath string) error {
 }
 
 func createSession(sessionName, dirPath string) error {
+	if err := validateSessionName(sessionName); err != nil {
+		return err
+	}
+
 	out, err := exec.Command("tmux", buildNewSessionCmd(sessionName, dirPath)...).CombinedOutput()
 	if err != nil {
 		return newSessionError(sessionName, out, err)
@@ -113,7 +118,7 @@ func ListSessions() ([]SessionData, error) {
 }
 
 func AttachToSession(name string, in io.Reader, out, errw io.Writer) error {
-	cmd := exec.Command("tmux", "attach", "-t", "="+name)
+	cmd := exec.Command("tmux", "attach", "-t", sessionTarget(name))
 	cmd.Stdin = in
 	cmd.Stdout = out
 	cmd.Stderr = errw
@@ -145,7 +150,7 @@ func KillSessions(sessions []SessionData) error {
 }
 
 func HasSession(sessionName string) (bool, error) {
-	err := exec.Command("tmux", "has-session", "-t", "="+sessionName).Run()
+	err := exec.Command("tmux", "has-session", "-t", sessionTarget(sessionName)).Run()
 
 	if err != nil {
 		var ee *exec.ExitError
@@ -200,7 +205,7 @@ func buildKillSessionsCmd(sessions []SessionData) []string {
 }
 
 func buildKillSessionCmd(sessionName string) []string {
-	return []string{"kill-session", "-t", "=" + sessionName}
+	return []string{"kill-session", "-t", sessionTarget(sessionName)}
 }
 
 func buildNewSessionCmd(sessionName, dirPath string) []string {
@@ -220,4 +225,16 @@ func newSessionError(sessionName string, out []byte, err error) error {
 	}
 
 	return fmt.Errorf("%w %s: %s: %w", ErrCannotCreateSession, sessionName, msg, err)
+}
+
+func sessionTarget(name string) string {
+	return "=" + name + ":"
+}
+
+func validateSessionName(name string) error {
+	if strings.Contains(name, ":") {
+		return fmt.Errorf("%w: %q cannot contain ':'", ErrInvalidSessionName, name)
+	}
+
+	return nil
 }

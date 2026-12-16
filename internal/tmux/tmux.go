@@ -85,6 +85,16 @@ func (d SnapshotData) AsTemplate() SnapshotData {
 	return d
 }
 
+func (d SnapshotData) ValidateNames() error {
+	for _, s := range d.Sessions {
+		if err := validateSessionName(s.Name); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (d SnapshotData) ExistingIn(sessions []SessionData) []SessionData {
 	existing := make([]SessionData, 0)
 
@@ -135,7 +145,7 @@ func Snapshot(sessionName string) (SnapshotData, error) {
 			return SnapshotData{}, fmt.Errorf("%w: %s", ErrNoSession, sessionName)
 		}
 
-		argv = append(argv, "-s", "-t", "="+sessionName)
+		argv = append(argv, "-s", "-t", sessionTarget(sessionName))
 	} else {
 		argv = append(argv, "-a")
 	}
